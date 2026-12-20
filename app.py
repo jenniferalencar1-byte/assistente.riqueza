@@ -137,9 +137,12 @@ def send_whatsapp(to: str, text: str) -> None:
         "text": {"body": text[:4000]},
     }
     headers = {"Authorization": f"Bearer {WHATSAPP_TOKEN}", "Content-Type": "application/json"}
+    log.info("→ RIQUEZA PARA %s: %s", to, text[:400])
     r = requests.post(GRAPH_URL, json=payload, headers=headers, timeout=30)
     if r.status_code >= 300:
-        log.error("Erro ao enviar WhatsApp: %s %s", r.status_code, r.text)
+        log.error("Erro ao enviar WhatsApp para %s: %s %s", to, r.status_code, r.text)
+    else:
+        log.info("Meta ACEITOU envio para %s. Resposta da Meta: %s", to, r.text)
 
 
 def extrair_ficha_com_ia(texto: str):
@@ -317,6 +320,8 @@ def webhook():
 
         msg = value["messages"][0]
         sender = msg["from"]
+        wa_id = (value.get("contacts") or [{}])[0].get("wa_id")
+        log.info("← CHEGOU de from=%s wa_id=%s", sender, wa_id)
 
         if ALLOWED_NUMBERS and sender not in ALLOWED_NUMBERS:
             log.warning("Número não autorizado ignorado: %s", sender)
@@ -327,6 +332,7 @@ def webhook():
             return jsonify(status="ok"), 200
 
         text = msg["text"]["body"].strip()
+        log.info("← MENSAGEM de %s: %s", sender, text)
 
         if text.lower() in ("novo", "novo cliente", "/novo", "limpar", "recomeçar"):
             HISTORY[sender].clear()
