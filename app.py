@@ -316,6 +316,9 @@ def webhook():
     try:
         value = data["entry"][0]["changes"][0]["value"]
         if "messages" not in value:
+            for st in value.get("statuses", []):
+                log.info("STATUS de entrega para %s: %s | erros=%s",
+                         st.get("recipient_id"), st.get("status"), st.get("errors"))
             return jsonify(status="ok"), 200
 
         msg = value["messages"][0]
